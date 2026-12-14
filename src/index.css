@@ -255,8 +255,12 @@ button:hover {
 }
 
 .sequence li.current {
-  background: #3a3224;
-  color: #f0d7b0;
+  background: #e0a45a;
+  color: #1a1208;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 0 2px #f6e2b8;
 }
 
 .tag,

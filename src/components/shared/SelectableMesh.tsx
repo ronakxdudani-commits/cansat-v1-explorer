@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { useCanSatStore } from "../../store/useCanSatStore.ts";
 import { useClippingPlanes } from "./useClippingPlanes.ts";
 
+const NO_CLIP: THREE.Plane[] = [];
+
 /** Props every major part accepts. Positions are metres. explodedOffset is metres. */
 export type PartProps = {
   position?: [number, number, number];
@@ -51,6 +53,8 @@ export function SelectableMesh({
   const selectPart = useCanSatStore((state) => state.selectPart);
   const [hovered, setHovered] = useState(false);
   const planes = useClippingPlanes(clip && cutaway);
+  // An undefined prop is ignored, so a turned-off cutaway would keep the old planes.
+  const clipPlanes = planes ?? NO_CLIP;
   const hot = highlighted || selected || hovered;
 
   if (!visible) return null;
@@ -95,7 +99,7 @@ export function SelectableMesh({
         transparent={opacity < 1}
         opacity={opacity}
         depthWrite={opacity >= 1}
-        clippingPlanes={planes}
+        clippingPlanes={clipPlanes}
         side={planes || opacity < 1 ? THREE.DoubleSide : THREE.FrontSide}
         polygonOffset
         polygonOffsetFactor={1}

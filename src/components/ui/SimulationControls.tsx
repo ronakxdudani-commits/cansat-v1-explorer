@@ -86,7 +86,7 @@ export function SimulationControls() {
               <dd>{telemetry.peakG.toFixed(0)}</dd>
             </div>
             <div>
-              <dt>Crush estimate</dt>
+              <dt>Rough placeholder estimate</dt>
               <dd>{telemetry.crushEstimateG.toFixed(0)} g</dd>
             </div>
             <div>

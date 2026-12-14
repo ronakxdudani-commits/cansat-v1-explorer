@@ -162,7 +162,11 @@ export function Hud() {
           <span className="seq-label">{simulationMode ? "Simulation" : "Simulation off"}</span>
           <ol>
             {SEQUENCE_STEPS.map((step) => (
-              <li key={step} className={step === currentSequenceStep ? "current" : ""}>
+              <li
+                key={step}
+                className={step === currentSequenceStep ? "current" : ""}
+                aria-current={step === currentSequenceStep ? "step" : undefined}
+              >
                 {step.replace("_", " ")}
               </li>
             ))}

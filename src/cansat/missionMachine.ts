@@ -90,6 +90,23 @@ export function roverVisual(step: SequenceStep, exited: boolean): RoverVisual {
   return "stowed";
 }
 
+/**
+ * Rover body origin for a slide along the shell door axis.
+ * `doorAxis` is shell-local +Z expressed in world space. Product +Z points
+ * out the door; it is not Three.js object-forward (−Z).
+ */
+export function roverExitTranslation(
+  shell: { x: number; y: number; z: number },
+  doorAxis: { x: number; y: number; z: number },
+  travelM: number,
+): { x: number; y: number; z: number } {
+  return {
+    x: shell.x + doorAxis.x * travelM,
+    y: shell.y + doorAxis.y * travelM,
+    z: shell.z + doorAxis.z * travelM,
+  };
+}
+
 export function stepMission(state: MissionState, sample: MissionSample): MissionState {
   const peakG = Math.max(state.peakG, sample.impactG);
   const boltClear = sample.boltTravel <= -BOLT_CLEAR_M;

@@ -19,6 +19,7 @@ import {
   doorVisual,
   initialMission,
   requestDrop,
+  roverExitTranslation,
   roverVisual,
   stepMission,
   canOpenDoor,
@@ -59,6 +60,10 @@ const GROUP = {
   rover: interactionGroups(3, [0, 1]),
   bolt: interactionGroups(4, []),
 };
+/** EXIT only. An empty filter collides with nothing, so the bay cannot pin the rover. */
+const ROVER_CLEAR = interactionGroups(3, []);
+/** Far enough that the chassis centre is outside the 200 mm envelope. */
+const EXIT_TRAVEL_M = 0.24;
 
 const ROVER_IDS = new Set([
   "rover-chassis",
@@ -115,7 +120,6 @@ function copyPose(body: RapierRigidBody, object: THREE.Object3D): void {
 const relative = new THREE.Vector3();
 const shellQuat = new THREE.Quaternion();
 const doorQuat = new THREE.Quaternion();
-const roverQuat = new THREE.Quaternion();
 const forward = new THREE.Vector3();
 
 function relativeVector(from: RapierRigidBody, to: RapierRigidBody): THREE.Vector3 {
@@ -124,6 +128,34 @@ function relativeVector(from: RapierRigidBody, to: RapierRigidBody): THREE.Vecto
   const r = from.rotation();
   shellQuat.set(r.x, r.y, r.z, r.w).invert();
   return relative.set(b.x - a.x, b.y - a.y, b.z - a.z).applyQuaternion(shellQuat);
+}
+
+function setColliderGroups(body: RapierRigidBody, groups: number): void {
+  const count = body.numColliders();
+  for (let i = 0; i < count; i += 1) {
+    body.collider(i).setCollisionGroups(groups);
+  }
+}
+
+/**
+ * Product +Z, world space. Shell quaternion is the only source for this axis.
+ * Three.js object-forward is −Z; the door is the other way.
+ */
+function shellDoorAxis(shell: RapierRigidBody): THREE.Vector3 {
+  const r = shell.rotation();
+  shellQuat.set(r.x, r.y, r.z, r.w);
+  return forward.set(0, 0, 1).applyQuaternion(shellQuat);
+}
+
+function placeRoverOnAxis(shell: RapierRigidBody, rover: RapierRigidBody, travel: number): void {
+  const axis = shellDoorAxis(shell);
+  const origin = shell.translation();
+  const next = roverExitTranslation(origin, axis, travel);
+  const r = shell.rotation();
+  rover.setTranslation(next, true);
+  rover.setRotation({ x: r.x, y: r.y, z: r.z, w: r.w }, true);
+  rover.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  rover.setAngvel({ x: 0, y: 0, z: 0 }, true);
 }
 
 function doorAngleOf(shell: RapierRigidBody, door: RapierRigidBody): number {
@@ -145,6 +177,7 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
   const impactSpeed = useRef(0);
   const lastAngle = useRef(0);
   const publish = useRef(0);
+  const exitTravel = useRef(0);
   const y = spawnCenterY(dropHeightM);
   const hinge = mmVec(frame.hingeCenter);
   const boltAnchor = mmVec(layout.latchBolt.center);
@@ -169,6 +202,7 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
     prevVy.current = 0;
     impactSpeed.current = 0;
     lastAngle.current = 0;
+    exitTravel.current = 0;
   }, [dropHeightM]);
 
   const configureJoints = (state: MissionState, powerOn: boolean, boltClear: boolean) => {
@@ -198,12 +232,13 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
 
   useBeforePhysicsStep(() => {
     const store = useCanSatStore.getState();
-    if (store.simStatus !== "running") return;
     const shell = shellRef.current;
     const doorBody = doorRef.current;
     const boltBody = boltRef.current;
     const roverBody = roverRef.current;
+    // Hold the hanging pose for PAD and ARMED even after Reset, when status is idle.
     if (store.currentSequenceStep === "PAD" || store.currentSequenceStep === "ARMED") {
+      exitTravel.current = 0;
       for (const body of [shell, doorBody, boltBody, roverBody]) {
         if (!body) continue;
         body.setTranslation({ x: 0, y, z: 0 }, true);
@@ -211,8 +246,13 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
         body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
       }
+      if (roverBody) {
+        roverBody.setGravityScale(1, true);
+        setColliderGroups(roverBody, GROUP.rover);
+      }
       return;
     }
+    if (store.simStatus !== "running") return;
     const rover = roverRef.current;
     if (!shell) return;
     const step = mission.current.step;
@@ -228,15 +268,17 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
         }
       }
     }
-    if (step === "EXIT" && rover && altitudeFromCenterY(shell.translation().y) < 0.4) {
-      const r = rover.rotation();
-      roverQuat.set(r.x, r.y, r.z, r.w);
-      forward.set(0, 0, 1).applyQuaternion(roverQuat);
-      const impulse = ROVER_DRIVE_N / PHYSICS_HZ;
-      rover.applyImpulse(
-        { x: forward.x * impulse, y: forward.y * impulse, z: forward.z * impulse },
-        true,
-      );
+    if (step === "EXIT" && rover) {
+      // A force along +Z was cancelled by the bay and the ground, so the
+      // centre never cleared. Slide the body on the shell door axis instead.
+      // Collisions stay off only in EXIT. Fail-shut still never reaches this step.
+      const exitSpeed = Math.max(0.25, ROVER_DRIVE_N);
+      if (exitTravel.current < EXIT_TRAVEL_M) {
+        exitTravel.current = Math.min(EXIT_TRAVEL_M, exitTravel.current + exitSpeed / PHYSICS_HZ);
+      }
+      rover.setGravityScale(0, true);
+      setColliderGroups(rover, ROVER_CLEAR);
+      placeRoverOnAxis(shell, rover, exitTravel.current);
     }
     configureJoints(mission.current, store.powerOn, mission.current.boltClear);
     if (
@@ -259,6 +301,11 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
     const door = doorRef.current;
     const bolt = boltRef.current;
     const rover = roverRef.current;
+    // After the solver, so a contact impulse cannot put the rover back in the bay
+    // before the weld copies the pose.
+    if (shell && rover && mission.current.step === "EXIT") {
+      placeRoverOnAxis(shell, rover, exitTravel.current);
+    }
     if (shell) {
       for (const id of SHELL_VISUALS) {
         const object = visuals.get(id);
@@ -320,8 +367,8 @@ function SimulationBodies({ dropHeightM }: { dropHeightM: number }) {
     const roverOutside =
       mission.current.step === "EXIT" &&
       roverOffset.z > ROVER_EXIT_Z_M &&
-      Math.abs(roverOffset.x) < 0.2 &&
-      Math.abs(roverOffset.y) < 0.25;
+      Math.abs(roverOffset.x) < 0.45 &&
+      Math.abs(roverOffset.y) < 0.45;
     const groundContact = altitude < 0.05 || mission.current.step === "IMPACT" || mission.current.step === "SETTLED";
 
     if (store.simStatus === "running") {

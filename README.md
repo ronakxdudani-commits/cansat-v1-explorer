@@ -28,17 +28,25 @@ A link can open a view directly: `?cutaway=+X`, `?explode=0.6`, `?mode=layer&lay
 - **Cutaway** slices off the +X, +Y, or +Z half. The default +X cut passes through the eyebolt axis, the egg, and the battery.
 - **Load paths** draw the hanging path (eye → plate → bulkhead → longerons → bottom frame) and the impact path (ground → crush → frame or floor). The impact arrows do not go through the latch or the eyebolt.
 - **CoM zone** is the 15 mm cylinder around the eyebolt axis. The small marker is an estimate from placeholder masses, not a weighed centre of mass. Height is not limited.
-- The footer lists PAD through EXIT. It stays on PAD until Simulation Mode is running.
+- The footer lists every step from PAD through EXIT. The current step is the amber pill. It stays on PAD until a drop is running, then moves as the simulation advances.
 
 ## Simulation
 
-Turn on **Simulation mode**. The CanSat is held in the hanging attitude at the selected height (30–50 m, default 40 m). **Start drop** releases it with zero speed. Gravity is the only force in the air (RQ-10). There is no parachute and no radio command (RS-08).
+Open the local app at [http://127.0.0.1:5173](http://127.0.0.1:5173) after `npm run dev`. A public check uses a temporary Cloudflare quick tunnel (`cloudflared tunnel --url http://127.0.0.1:5173`). That `https://*.trycloudflare.com` address lasts only while the tunnel process is running. Query links: `?sim=1` opens Simulation Mode, and `?sim=1&drop=1` releases the CanSat immediately.
 
-The step line advances on its own: ARMED, FREE_FALL, IMPACT, SETTLED, then DEPLOY if power is on. The door hinge stays locked until the bolt has retracted. The rover then drives out along its own +Z. **Power cut** before that keeps the spring on the bolt and the door shut. **Reset** rebuilds the physics world at the PAD pose. **Pause** freezes the solver.
+Turn on **Simulation mode**. The CanSat is held in the hanging attitude at the selected height (30–50 m, default 40 m). **Start drop** releases it with zero speed. The footer highlight then moves through ARMED, FREE FALL, IMPACT, and SETTLED. Gravity is the only force in the air (RQ-10). There is no parachute and no radio command (RS-08).
 
-Layer buttons still only hide meshes. The bodies keep moving. Explode is disabled while Simulation mode is on. Cutaway still works.
+After it settles, and only if power is on, the latch bolt retracts and the door swings open. The rover then slides out through the door along the shell +Z axis. That slide is a placeholder speed, not wheel traction: bay contact was stopping a force from clearing the rover. Telemetry reads **driving**, then **exited** once the rover centre has left the bay. **Power cut** before the bolt is clear keeps the spring engaged and the door shut. **Reset** rebuilds the physics world in the PAD pose and puts the highlight back on PAD. **Pause** freezes the solver.
 
-The crush, CoM, and door-clearance sliders update the estimate (radius, mass, rule flags) and the braking distance. They do not redraw the Guide geometry. Masses, the rover drive force, and the impact peak are placeholders, not a weighed test. The vacuum impact speed is higher than the 20–25 m/s figure, because that figure included air.
+Layer buttons still only hide meshes. The bodies keep moving. Cutaway still works during a run. Explode is disabled while Simulation mode is on.
+
+These parts are still placeholders, not measured flight hardware:
+
+- Body masses.
+- The telemetry row **Rough placeholder estimate**, which is an analytic crush figure and can read as thousands of g. It is not a sensor reading.
+- The rover drive speed.
+
+The crush, CoM, and door-clearance sliders update the estimate (radius, mass, rule flags) and the braking distance. They do not redraw the Guide geometry. The vacuum impact speed is higher than the 20–25 m/s figure, because that figure included air.
 
 ## Layers
 
@@ -51,7 +59,7 @@ The crush, CoM, and door-clearance sliders update the estimate (radius, mass, ru
 | `Layer_Electronics` | Battery, controller and sensor volumes, tool-free master switch |
 | `Layer_Annotations` | Dimension lines, load-path arrows, CoM cylinder, labels |
 
-`RB_*` groups are the future rigid bodies. Joints between them are listed in `src/cansat/physicsReady.ts` and are not simulated.
+In Simulation Mode the shell, door, latch bolt, and rover are Rapier bodies. The other `RB_*` groups are welded to the shell or the rover and move with them. The joint list is in `src/cansat/physicsReady.ts`. The envelope ghost is not a collider.
 
 ## Frame and rules
 
@@ -69,4 +77,4 @@ The origin is the centre of the envelope. +Y is up, toward the eyebolt. +Z is th
 
 ## Later phases
 
-Drop, free-fall, impact, and rover release are not animated. `currentSequenceStep` and `simulationMode` are already in the store so that work can be added without a new scene graph.
+The drop, impact, door release, and rover exit already run in Simulation Mode. Still open: weighed masses, a measured crush curve, and wheel traction instead of the placeholder drive speed.

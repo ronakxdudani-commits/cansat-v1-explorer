@@ -12,6 +12,8 @@ import {
   initialMission,
   pointAfterHingeOpen,
   requestDrop,
+  roverExitTranslation,
+  roverVisual,
   stepMission,
   type MissionSample,
 } from "./missionMachine.ts";
@@ -218,7 +220,17 @@ mission = stepMission(
   still(true, { altitude: 0.01, speed: 0.05, boltTravel: -0.01, doorAngle: 1.3, groundContact: true }),
 );
 check(mission.step === "EXIT", "A clear bolt and an open door enter EXIT");
+check(roverVisual("DEPLOY", false) === "stowed", "The rover stays stowed until EXIT");
+check(roverVisual("EXIT", false) === "driving", "EXIT reads driving before the centre clears the bay");
+check(roverVisual("EXIT", true) === "exited", "A centre past the bay reads exited");
 check(crushDeceleration(20, 0.016) < crushDeceleration(20, 0.008), "A thicker crush pad lowers the braking peak");
+
+// Identity shell: product +Z is world +Z, so travel increases world Z only.
+const alongZ = roverExitTranslation({ x: 1, y: 2, z: 3 }, { x: 0, y: 0, z: 1 }, 0.2);
+check(Math.abs(alongZ.x - 1) < 1e-9 && Math.abs(alongZ.y - 2) < 1e-9 && Math.abs(alongZ.z - 3.2) < 1e-9, "Exit travel moves the rover along +Z");
+// +90° about +X sends local +Z to world −Y (same sign as the door hinge check).
+const tilted = roverExitTranslation({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, 0.11);
+check(Math.abs(tilted.x) < 1e-9 && Math.abs(tilted.y + 0.11) < 1e-9 && Math.abs(tilted.z) < 1e-9, "A tilted shell still exits along its door axis");
 
 if (failures.length > 0) {
   console.error(`checkRules: ${failures.length} failure(s)`);
