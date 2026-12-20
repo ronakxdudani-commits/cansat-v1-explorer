@@ -2,13 +2,17 @@
  * Geometric invariants for Version 1. Run with: npm run check
  * Does not load Three.js and does not claim a mass-properties certification.
  */
+import { noteDecision, type DecisionEntry } from "./decisionLog.ts";
 import { COM_RADIUS_MM, DOOR_CLOSED_RAD, EYE, ENVELOPE, HALF, MASS_LIMIT_G, PLATE_MM } from "./dimensions.ts";
 import { EXPLOSION_MM } from "./explosion.ts";
 import { allAabbs, frame, layout } from "./layout.ts";
 import { estimateCom } from "./massEstimate.ts";
 import {
+  burnAsBoltTravel,
   canOpenDoor,
   crushDeceleration,
+  exitBlockedByOrientation,
+  hookAsBoltTravel,
   initialMission,
   pointAfterHingeOpen,
   requestDrop,
@@ -20,10 +24,15 @@ import {
 import { FUTURE_JOINTS, NON_COLLIDERS, RIGID_BODIES } from "./physicsReady.ts";
 import { PARTS } from "./partsCatalog.ts";
 import {
+  BOLT_CLEAR_M,
+  BURN_S,
   DRAG_COEFFICIENT,
   DROP_HEIGHT_DEFAULT_M,
   DROP_HEIGHT_MAX_M,
   DROP_HEIGHT_MIN_M,
+  EXIT_BLOCK_UP,
+  HOOK_LOCK_RAD,
+  HOOK_OPEN_RAD,
   altitudeFromCenterY,
   spawnCenterY,
 } from "./simulationConfig.ts";
@@ -223,6 +232,43 @@ check(mission.step === "EXIT", "A clear bolt and an open door enter EXIT");
 check(roverVisual("DEPLOY", false) === "stowed", "The rover stays stowed until EXIT");
 check(roverVisual("EXIT", false) === "driving", "EXIT reads driving before the centre clears the bay");
 check(roverVisual("EXIT", true) === "exited", "A centre past the bay reads exited");
+check(roverVisual("EXIT", false, true) === "blocked", "A steep door axis blocks the exit");
+check(hookAsBoltTravel(HOOK_LOCK_RAD) === 0, "A hook on the stop stays engaged");
+check(hookAsBoltTravel(0) === 0, "A hook at centre stays engaged");
+check(hookAsBoltTravel(HOOK_OPEN_RAD) <= -BOLT_CLEAR_M, "A hook swung through centre is clear");
+check(burnAsBoltTravel(BURN_S - 0.1) === 0, "An unfinished burn stays tied");
+check(burnAsBoltTravel(BURN_S) <= -BOLT_CLEAR_M, "A finished burn parts the tie");
+check(exitBlockedByOrientation(EXIT_BLOCK_UP + 0.1), "A strongly upward door axis is blocked");
+check(!exitBlockedByOrientation(0.2), "A mostly horizontal door axis can be driven");
+check(
+  FUTURE_JOINTS.some((joint) => joint.kind === "revolute" && joint.child === "RB_Hook" && joint.axis === "Y"),
+  "M2 is a revolute hook about Y",
+);
+check(
+  FUTURE_JOINTS.some((joint) => joint.kind === "prismatic" && joint.child === "RB_LatchBolt"),
+  "M1 keeps the prismatic bolt",
+);
+
+const sampleDecision = (key: string, atMs: number, idHint = 0): DecisionEntry => ({
+  id: idHint,
+  key,
+  atMs,
+  clock: "12:00:00",
+  step: "PAD",
+  change: key,
+  comRadiusMm: 5,
+  budgetGrams: 651,
+  flags: "No rule flag",
+});
+const merged = noteDecision([sampleDecision("crushDeltaMm", 1000, 4)], sampleDecision("crushDeltaMm", 1500));
+check(merged.length === 1 && merged[0].id === 4, "A slider drag updates the latest decision");
+const added = noteDecision(merged, sampleDecision("mechanism", 1500));
+check(added.length === 2 && added[0].key === "mechanism", "A different control starts a new decision");
+let capped = added;
+for (let i = 0; i < 12; i += 1) {
+  capped = noteDecision(capped, sampleDecision(`key-${i}`, 10_000 + i * 2000));
+}
+check(capped.length === 8, "The decision log keeps the last eight entries");
 check(crushDeceleration(20, 0.016) < crushDeceleration(20, 0.008), "A thicker crush pad lowers the braking peak");
 
 // Identity shell: product +Z is world +Z, so travel increases world Z only.

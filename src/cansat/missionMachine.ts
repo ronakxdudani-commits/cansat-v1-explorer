@@ -1,18 +1,22 @@
 import {
   ARMING_S,
   BOLT_CLEAR_M,
+  BOLT_RETRACT_M,
+  BURN_S,
   CRUSH_DECEL_CAP_MPS2,
   DOOR_EXIT_RAD,
+  EXIT_BLOCK_UP,
+  HOOK_OPEN_RAD,
   IMPACT_ALTITUDE_M,
   SETTLE_ALTITUDE_M,
   SETTLE_SPEED_MPS,
   SETTLE_WINDOW_S,
   SETTLED_HOLD_S,
 } from "./simulationConfig.ts";
-import type { SequenceStep } from "./types.ts";
+import type { MechanismId, SequenceStep } from "./types.ts";
 
 export type DoorVisual = "closed" | "opening" | "open";
-export type RoverVisual = "stowed" | "driving" | "exited";
+export type RoverVisual = "stowed" | "driving" | "exited" | "blocked";
 
 export type MissionState = {
   step: SequenceStep;
@@ -84,10 +88,38 @@ export function doorVisual(angle: number): DoorVisual {
   return "open";
 }
 
-export function roverVisual(step: SequenceStep, exited: boolean): RoverVisual {
+export function roverVisual(step: SequenceStep, exited: boolean, blocked = false): RoverVisual {
   if (exited) return "exited";
+  if (blocked) return "blocked";
   if (step === "EXIT") return "driving";
   return "stowed";
+}
+
+/**
+ * Hook angle about +Y onto the bolt scale the reducer already understands.
+ * 0 and the locked (negative) side stay engaged. Past centre toward open becomes clear.
+ */
+export function hookAsBoltTravel(angleRad: number): number {
+  if (angleRad <= 0) return 0;
+  const t = Math.min(1, angleRad / HOOK_OPEN_RAD);
+  return -t * BOLT_RETRACT_M;
+}
+
+/** Burn timer onto the same scale. Incomplete stays engaged. No heat model. */
+export function burnAsBoltTravel(elapsedS: number): number {
+  if (elapsedS < BURN_S) return 0;
+  return -BOLT_RETRACT_M;
+}
+
+/** Door axis points strongly upward, so a drive would climb out of the bay. */
+export function exitBlockedByOrientation(doorAxisUp: number): boolean {
+  return doorAxisUp > EXIT_BLOCK_UP;
+}
+
+export function latchWord(mechanism: MechanismId, engaged: boolean): string {
+  if (mechanism === "M2") return engaged ? "locked" : "released";
+  if (mechanism === "M3") return engaged ? "tied" : "parted";
+  return engaged ? "engaged" : "clear";
 }
 
 /**

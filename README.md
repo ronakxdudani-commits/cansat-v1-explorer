@@ -54,7 +54,7 @@ The crush, CoM, and door-clearance sliders update the estimate (radius, mass, ru
 |---|---|
 | `Layer_Structure` | Envelope ghost, longerons, bottom frame, bay floor, rear panel, door frame, crush pads |
 | `Layer_Attachment` | Top bulkhead, 40 × 40 mm backing plate, closed-eye M5 eyebolt, crush washer under the plate |
-| `Layer_Mechanisms` | Closed +Z door, hinge, M1 latch placeholder |
+| `Layer_Mechanisms` | Closed +Z door, hinge, and the selected latch (M1, M2, or M3) |
 | `Layer_Rover` | Two-wheel chassis, egg cradle, egg |
 | `Layer_Electronics` | Battery, controller and sensor volumes, tool-free master switch |
 | `Layer_Annotations` | Dimension lines, load-path arrows, CoM cylinder, labels |
@@ -73,8 +73,22 @@ The origin is the centre of the envelope. +Y is up, toward the eyebolt. +Z is th
 - The door is closed (RQ-10). There is no fin, parachute, or other surface that would slow the fall.
 - Crush pads sit inside the envelope on the long faces and on the door (RQ-11, CM-02).
 - The master switch cap reaches the outside of the −X face (RQ-09).
-- The latch is a closed M1 placeholder. Nothing in this view can open it by radio (RS-08).
+- The latch is closed in flight. Nothing in this view can open it by radio (RS-08). M1 is the default. M2 and M3 are alternatives selected in the HUD.
+
+## Phase 3
+
+On the pad, before the drop, the HUD offers three latches. Changing the choice remounts the physics world in the engaged pose. It does not change the sequence. Each latch only reports clear or not. The door stays shut through SETTLED, and a power cut before clear returns to SETTLED.
+
+- **M1** is the spring-biased sliding bolt. The servo pulls it only in DEPLOY while power is on.
+- **M2** is an over-centre hook on a vertical pin. It sits past centre on a stop. The servo swings it back through centre to release. Power loss drives it back to the stop.
+- **M3** is a Dyneema tie and a resistor block. It is conditional under RS-11 and needs PEU approval. A one-second timer parts the tie. There is no heat model. Power loss before the timer finishes leaves the tie whole.
+
+The side panel text follows the selected part. Inactive latches are hidden, not deleted.
+
+On EXIT the rover is aligned with the shell and pushed along its local +Z, which is the door axis. That force stands in for wheel torque. The wheels are not separate spinning bodies. If the door axis points strongly upward, telemetry reads **exit blocked by orientation** and the rover stays in the bay.
+
+The decision log keeps the last eight slider or latch changes. Each line has the time, the sequence step, the estimated CoM radius, the placeholder mass, and any rule flags. A drag updates one line instead of adding a line per tick. These figures are for learning. They do not redraw Guide geometry and they are not a flight certification.
 
 ## Later phases
 
-The drop, impact, door release, and rover exit already run in Simulation Mode. Still open: weighed masses, a measured crush curve, and wheel traction instead of the placeholder drive speed.
+The drop, impact, door release, and rover exit already run in Simulation Mode. Still open: weighed masses, a measured crush curve, and wheel traction instead of the placeholder drive force.

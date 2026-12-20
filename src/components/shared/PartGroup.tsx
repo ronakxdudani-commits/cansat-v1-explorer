@@ -15,11 +15,14 @@ export function PartGroup({
   rigidBodyId,
   layer,
   forceVisible = false,
+  active = true,
   children,
 }: {
   rigidBodyId: string;
   layer: ProductLayer;
   forceVisible?: boolean;
+  /** False hides this mechanism without unmounting it. */
+  active?: boolean;
   children: ReactNode;
 }) {
   const amount = useCanSatStore((state) => state.explodedAmount);
@@ -38,12 +41,21 @@ export function PartGroup({
     return () => bindVisual(rigidBodyId, null);
   }, [rigidBodyId]);
 
+  useEffect(() => {
+    const object = ref.current;
+    if (!object || simulationMode) return;
+    // The physics weld writes a world pose onto this group. Put the static explorer back.
+    object.position.set(position[0], position[1], position[2]);
+    object.quaternion.identity();
+    object.scale.set(1, 1, 1);
+  }, [simulationMode, position[0], position[1], position[2]]);
+
   return (
     <group
       ref={ref}
       name={rigidBodyId}
       {...(simulationMode ? {} : { position })}
-      visible={forceVisible || layerVisible}
+      visible={(forceVisible || layerVisible) && active}
       userData={{
         rigidBodyId,
         layer,

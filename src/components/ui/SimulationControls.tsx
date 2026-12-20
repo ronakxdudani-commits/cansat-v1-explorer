@@ -1,6 +1,13 @@
 import { evaluateDesign } from "../../cansat/designFeedback.ts";
 import { DROP_HEIGHT_MAX_M, DROP_HEIGHT_MIN_M } from "../../cansat/simulationConfig.ts";
+import { MECHANISMS, type MechanismId } from "../../cansat/types.ts";
 import { useCanSatStore } from "../../store/useCanSatStore.ts";
+
+const MECHANISM_HINT: Record<MechanismId, string> = {
+  M1: "M1 spring-biased sliding bolt. The spring holds it shut. The servo pulls only after landing, and only while power is on.",
+  M2: "M2 over-centre hook. Load pushes it onto the stop. The servo swings it back through centre to release. Power loss returns it to the stop.",
+  M3: "M3 resistor burn-wire tie. Conditional under RS-11 and needs PEU approval. The burn is a one-second timer, not a heat model. Power loss before it finishes leaves the tie whole.",
+};
 
 export function SimulationControls() {
   const simulationMode = useCanSatStore((state) => state.simulationMode);
@@ -8,8 +15,10 @@ export function SimulationControls() {
   const step = useCanSatStore((state) => state.currentSequenceStep);
   const dropHeightM = useCanSatStore((state) => state.dropHeightM);
   const powerOn = useCanSatStore((state) => state.powerOn);
+  const mechanism = useCanSatStore((state) => state.mechanism);
   const telemetry = useCanSatStore((state) => state.telemetry);
   const overrides = useCanSatStore((state) => state.designOverrides);
+  const decisions = useCanSatStore((state) => state.decisions);
   const setSimulationMode = useCanSatStore((state) => state.setSimulationMode);
   const startDrop = useCanSatStore((state) => state.startDrop);
   const pauseSim = useCanSatStore((state) => state.pauseSim);
@@ -17,6 +26,7 @@ export function SimulationControls() {
   const resetSim = useCanSatStore((state) => state.resetSim);
   const setDropHeight = useCanSatStore((state) => state.setDropHeight);
   const setPowerOn = useCanSatStore((state) => state.setPowerOn);
+  const setMechanism = useCanSatStore((state) => state.setMechanism);
   const setDesignOverride = useCanSatStore((state) => state.setDesignOverride);
 
   const report = evaluateDesign(overrides);
@@ -71,7 +81,24 @@ export function SimulationControls() {
           <button type="button" className={powerOn ? "on" : ""} onClick={() => setPowerOn(!powerOn)}>
             {powerOn ? "Power on" : "Power cut"}
           </button>
-          {telemetry.failShut ? <p className="hint">Fail-shut: the spring holds the bolt. The door stays closed.</p> : null}
+          <div className="row" role="group" aria-label="Latch mechanism">
+            {MECHANISMS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                disabled={!atPad}
+                className={mechanism === id ? "on" : ""}
+                onPointerDown={hold}
+                onClick={() => setMechanism(id)}
+              >
+                {id}
+              </button>
+            ))}
+          </div>
+          <p className="hint">{MECHANISM_HINT[mechanism]}</p>
+          {telemetry.failShut ? (
+            <p className="hint">Fail-shut: the latch stays engaged. The door stays closed.</p>
+          ) : null}
           <dl className="telemetry">
             <div>
               <dt>Altitude</dt>
@@ -94,12 +121,12 @@ export function SimulationControls() {
               <dd>{telemetry.door}</dd>
             </div>
             <div>
-              <dt>Bolt</dt>
-              <dd>{telemetry.boltEngaged ? "engaged" : "clear"}</dd>
+              <dt>Latch</dt>
+              <dd>{telemetry.latch}</dd>
             </div>
             <div>
               <dt>Rover</dt>
-              <dd>{telemetry.rover}</dd>
+              <dd>{telemetry.rover === "blocked" ? "exit blocked by orientation" : telemetry.rover}</dd>
             </div>
           </dl>
           <label className="slider">
@@ -155,6 +182,23 @@ export function SimulationControls() {
               {line}
             </p>
           ))}
+          <details className="decisions">
+            <summary>Decision log</summary>
+            <p className="hint">Estimates for learning, not flight certification. Guide geometry is unchanged.</p>
+            {decisions.length === 0 ? (
+              <p className="hint">No changes yet. Move a design slider or pick a latch.</p>
+            ) : (
+              decisions.map((entry) => (
+                <p key={entry.id} className="log-item">
+                  {entry.clock} · {entry.step.replace("_", " ")}
+                  <br />
+                  {entry.change}
+                  <br />
+                  CoM {entry.comRadiusMm.toFixed(1)} mm · {entry.budgetGrams.toFixed(0)} g · {entry.flags}
+                </p>
+              ))
+            )}
+          </details>
           {report.notes.map((line) => (
             <p key={line} className="hint">
               {line}

@@ -10,7 +10,7 @@ const PLANES: CutawayPlane[] = ["+X", "+Y", "+Z"];
 const LAYER_NOTE: Record<ProductLayer, string> = {
   Structure: "Shell, pads, frame",
   Attachment: "Eye, plate, bulkhead",
-  Mechanisms: "Door and M1 latch",
+  Mechanisms: "Door and latch",
   Rover: "Chassis, wheels, egg",
   Electronics: "Battery and placeholders",
   Annotations: "Callouts and load paths",

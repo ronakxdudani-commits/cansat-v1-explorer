@@ -21,6 +21,8 @@ export const EXPLOSION_MM: Record<string, Vec3> = {
   RB_Hinge: [0, -6, 34],
   RB_Latch: [0, 16, 24],
   RB_LatchBolt: [0, 16, 12],
+  RB_Hook: [22, 16, 18],
+  RB_BurnTie: [-22, 16, 18],
   RB_Rover: [0, -6, 46],
   RB_Battery: [0, -28, 0],
   RB_Mcu: [0, 8, -22],

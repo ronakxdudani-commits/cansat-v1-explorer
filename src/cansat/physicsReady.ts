@@ -21,6 +21,8 @@ export const RIGID_BODIES = [
   "RB_Hinge",
   "RB_Latch",
   "RB_LatchBolt",
+  "RB_Hook",
+  "RB_BurnTie",
   "RB_Rover",
   "RB_Battery",
   "RB_Mcu",
@@ -32,7 +34,7 @@ export type RigidBodyId = (typeof RIGID_BODIES)[number];
 
 export type FutureJoint =
   | { kind: "fixed"; child: RigidBodyId; parent: RigidBodyId }
-  | { kind: "revolute"; child: RigidBodyId; parent: RigidBodyId; axis: "X"; lockedWhile: "PAD..SETTLED" }
+  | { kind: "revolute"; child: RigidBodyId; parent: RigidBodyId; axis: "X" | "Y"; lockedWhile: "PAD..SETTLED" }
   | { kind: "prismatic"; child: "RB_LatchBolt"; parent: RigidBodyId; axis: "Z"; locked: true };
 
 /**
@@ -56,6 +58,8 @@ export const FUTURE_JOINTS: FutureJoint[] = [
   { kind: "fixed", child: "RB_Battery", parent: "RB_Rover" },
   { kind: "revolute", child: "RB_Door", parent: "RB_Shell", axis: "X", lockedWhile: "PAD..SETTLED" },
   { kind: "prismatic", child: "RB_LatchBolt", parent: "RB_Shell", axis: "Z", locked: true },
+  { kind: "revolute", child: "RB_Hook", parent: "RB_Shell", axis: "Y", lockedWhile: "PAD..SETTLED" },
+  { kind: "fixed", child: "RB_BurnTie", parent: "RB_Shell" },
 ];
 
 /** Drawn, never collided. The envelope is a limit, not a part. */

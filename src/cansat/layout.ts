@@ -310,6 +310,12 @@ export const layout = {
     [-18, openingY1 - 14, frameZ0 - 16],
     [SERVO_MM.x, SERVO_MM.y, SERVO_MM.z],
   ),
+  // M2 sits on the +X side of the opening so it does not occupy the M1 bolt.
+  hookPivot: add("hook-pivot", [28, openingY1 - 6, frameZ0 - 14], [6, 8, 6]),
+  hookArm: add("hook-arm", [28, openingY1 - 16, frameZ0 - 6], [4, 12, 8]),
+  // M3 sits on the −X side. The strand is the tie; the block is the resistor.
+  burnTie: add("burn-tie", [-32, openingY1 - 18, frameZ0 - 6], [3, 3, 12]),
+  burnResistor: add("burn-resistor", [-32, openingY1 - 18, frameZ0 - 16], [8, 5, 6]),
 
   chassis: add("rover-chassis", [0, chassisY, 0], [CHASSIS_MM.x, CHASSIS_MM.y, CHASSIS_MM.z]),
   wheelLeft: add(

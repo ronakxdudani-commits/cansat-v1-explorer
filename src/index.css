@@ -27,6 +27,24 @@ body,
 
 .hud-anchor {
   pointer-events: none !important;
+  /* drei's fullscreen Html offsets an inner div by half the canvas and translates the anchor with the camera. */
+  top: 0 !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+.hud-anchor > div {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: none !important;
 }
 
 .hud {
@@ -79,12 +97,25 @@ body,
 
 .panel-left {
   left: 16px;
+  right: auto;
+  top: 16px;
+  bottom: 72px;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .panel-right {
   right: 16px;
+  left: auto;
   top: 64px;
+  bottom: 72px;
+  max-height: none;
   width: min(300px, calc(100vw - 32px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .eyebrow {
@@ -293,27 +324,38 @@ button:hover {
 
 .sim-block {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: 0 0 12px;
   padding-top: 4px;
 }
 
+.sim-block .hint,
+.sim-block .slider,
+.sim-block .numbers,
+.sim-block .violation {
+  margin: 0;
+}
+
 .telemetry {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 10px;
+  grid-template-columns: 1fr;
+  gap: 6px;
   margin: 0;
 }
 
 .telemetry div {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
   font-size: 12px;
+  min-width: 0;
 }
 
 .telemetry dt {
   color: #8ea0b3;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .telemetry dd {
@@ -334,10 +376,31 @@ input:disabled {
   cursor: default;
 }
 
+.decisions {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.decisions summary {
+  cursor: pointer;
+  color: #f0d7b0;
+  font-size: 13px;
+}
+
+.log-item {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid #2c394a;
+  color: #d5deea;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 @media (max-width: 900px) {
   .panel-left,
   .panel-right {
     max-height: 42%;
+    bottom: auto;
   }
 
   .panel-right {

@@ -29,4 +29,9 @@ export type CutawayPlane = "+X" | "+Y" | "+Z";
 
 export type ViewMode = "assembly" | "layer";
 
+/** M1 is the default. M3 is conditional under RS-11. */
+export const MECHANISMS = ["M1", "M2", "M3"] as const;
+
+export type MechanismId = (typeof MECHANISMS)[number];
+
 export type Vec3 = [number, number, number];

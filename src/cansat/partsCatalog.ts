@@ -191,7 +191,7 @@ export const PARTS: PartInfo[] = [
     layer: "Mechanisms",
     rule: "RQ-10",
     summary:
-      "Spring-biased bolt, shown engaged in the door. It stays shut with no power. Nothing in this model can open it by radio. Opening is reserved for a later state machine that has already seen landing.",
+      "Spring-biased bolt, shown engaged in the door. It stays shut with no power. Nothing in this model can open it by radio. In Simulation Mode the servo pulls it only after the vehicle has settled.",
     numbers: "Ø4 mm, shear, engaged",
   },
   {
@@ -211,6 +211,42 @@ export const PARTS: PartInfo[] = [
     summary:
       "Volume for a small hobby servo that can only pull the bolt open. There is no radio release command. The block is offset from the bolt so the impact path does not run through the servo.",
     numbers: "About 12 × 22 × 30 mm",
+  },
+  {
+    id: "hook-pivot",
+    name: "Over-centre hook",
+    layer: "Mechanisms",
+    rule: "RQ-10",
+    summary:
+      "M2. The hook sits a few degrees past centre, so a load on the door pushes it onto the stop. The servo has to swing it back through centre to release. Power loss returns it to the stop. It is not a radio release.",
+    numbers: "Revolute about +Y at the latch station",
+  },
+  {
+    id: "hook-arm",
+    name: "Hook arm",
+    layer: "Mechanisms",
+    rule: "RQ-10",
+    summary:
+      "The arm that reaches the door. Past centre it is self-locking. The servo only works after landing, and only while power is on.",
+    numbers: "Shown on the +X side of the opening",
+  },
+  {
+    id: "burn-tie",
+    name: "Dyneema tie",
+    layer: "Mechanisms",
+    rule: "RS-11",
+    summary:
+      "M3, conditional. A resistor is meant to part this tie after landing. The model uses a one-second timer and does not simulate heat. PEU has not approved this under RS-11. Power loss before the timer finishes leaves the tie whole.",
+    numbers: "Conditional. Needs PEU approval.",
+  },
+  {
+    id: "burn-resistor",
+    name: "Burn resistor",
+    layer: "Mechanisms",
+    rule: "RS-11",
+    summary:
+      "Placeholder for the resistor that would heat the tie. There is no temperature solver. The circuit must not modify the cells (RS-07). This path stays shut if power is lost.",
+    numbers: "Timer only. Not a heat model.",
   },
   {
     id: "rover-chassis",

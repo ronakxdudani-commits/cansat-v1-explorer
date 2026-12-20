@@ -1,4 +1,5 @@
-import { Component, Suspense, type ReactNode } from "react";
+import { Component, Suspense, useEffect, type ReactNode } from "react";
+import { useThree } from "@react-three/fiber";
 import { Environment, GizmoHelper, GizmoViewport, OrbitControls } from "@react-three/drei";
 import { CanSat } from "./CanSat.tsx";
 import { Ground } from "./Ground.tsx";
@@ -22,6 +23,17 @@ class QuietBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 export function Scene() {
   const simulationMode = useCanSatStore((state) => state.simulationMode);
+  const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls) as {
+    target: { set: (x: number, y: number, z: number) => void };
+  } | null;
+
+  useEffect(() => {
+    if (simulationMode) return;
+    camera.position.set(0.36, 0.2, 0.42);
+    controls?.target.set(0, 0.01, 0);
+  }, [simulationMode, camera, controls]);
+
   return (
     <>
       <color attach="background" args={["#12161c"]} />
